@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "updated_at": null,
+  "agent": {
+    "status": "waiting",
+    "interval_seconds": 60
+  },
+  "summary": {
+    "checks_up": 0,
+    "checks_total": 0,
+    "status": "waiting"
+  },
+  "proxmox": {
+    "configured": false,
+    "up": null,
+    "nodes": [],
+    "error": "Menunggu agent pertama"
+  },
+  "mikrotik": {
+    "configured": false,
+    "up": null,
+    "resource": null,
+    "error": "Menunggu agent pertama"
+  },
+  "websites": [],
+  "tcp_checks": []
+}
