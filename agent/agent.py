@@ -101,15 +101,23 @@ def collect():
     tcp_results = [probe_tcp(target) for target in tcp_targets]
     proxmox = proxmox_snapshot()
     mikrotik = mikrotik_snapshot()
+    # Optional SNMP adapter informed by the community RouterOS metric template.
+    try:
+        from collectors.mikrotik_snmp import collect_sync
+        mikrotik_snmp = collect_sync()
+    except Exception as exc:
+        mikrotik_snmp = {"configured": bool(os.getenv("MIKROTIK_SNMP_HOST")),
+                         "up": False if os.getenv("MIKROTIK_SNMP_HOST") else None,
+                         "interfaces": [], "error": type(exc).__name__}
     checks = website_results + tcp_results
-    devices = [x for x in (proxmox, mikrotik) if x.get("configured")]
+    devices = [x for x in (proxmox, mikrotik, mikrotik_snmp) if x.get("configured")]
     up = sum(1 for x in checks if x["up"]) + sum(1 for x in devices if x.get("up"))
     total = len(checks) + len(devices)
-    return {"schema_version": 1, "updated_at": datetime.now(timezone.utc).isoformat(),
+    return {"schema_version": 2, "updated_at": datetime.now(timezone.utc).isoformat(),
             "agent": {"status": "online", "interval_seconds": INTERVAL},
             "summary": {"checks_up": up, "checks_total": total,
                         "status": "online" if total == up else ("degraded" if up else "offline")},
-            "proxmox": proxmox, "mikrotik": mikrotik,
+            "proxmox": proxmox, "mikrotik": mikrotik, "mikrotik_snmp": mikrotik_snmp,
             "websites": website_results, "tcp_checks": tcp_results}
 
 
