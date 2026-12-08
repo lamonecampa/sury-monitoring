@@ -1,0 +1,56 @@
+name: Deploy Sury Monitoring
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [sury-monitoring-snapshot]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm install
+      - name: Build dashboard
+        working-directory: frontend
+        run: npm run build
+      - name: Write latest telemetry snapshot
+        if: github.event_name == 'repository_dispatch'
+        env:
+          SNAPSHOT: ${{ toJson(github.event.client_payload.snapshot) }}
+        run: |
+          mkdir -p frontend/dist/data
+          printf '%s' "$SNAPSHOT" > frontend/dist/data/status.json
+      - name: Copy default status data
+        if: github.event_name != 'repository_dispatch'
+        run: mkdir -p frontend/dist/data && cp frontend/public/data/status.json frontend/dist/data/status.json
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

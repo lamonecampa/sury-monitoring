@@ -1,12 +1,9 @@
 # Architecture
 
-Browser -> Cloudflare Access/Tunnel -> frontend Nginx -> FastAPI -> Prometheus HTTP API.
+This repository uses the GitHub-centric architecture described in [ARCHITECTURE-GITHUB.md](ARCHITECTURE-GITHUB.md).
 
-Prometheus scrapes itself, Node Exporter, and Blackbox Exporter. PostgreSQL is reserved for device inventory, users, alert events, and configuration. Redis is reserved for caching and background jobs.
+Browser -> GitHub Pages static React dashboard -> published JSON snapshot.
 
-## Security boundaries
-- Only the frontend hostname is routed through Cloudflare Tunnel.
-- Prometheus, PostgreSQL, Redis, and exporters remain on the private Docker network.
-- Apply Cloudflare Access with MFA.
-- Use a dedicated least-privilege Proxmox API token for future integration.
-- Prefer SNMPv3 authPriv for network devices.
+A lightweight LAN agent polls private infrastructure every 60 seconds and submits snapshots through GitHub repository_dispatch. GitHub Actions deploys the new static snapshot. No Docker, application backend, database, or dedicated application server is part of this design.
+
+See [AGENT-SETUP.md](AGENT-SETUP.md) for deployment and security requirements.
