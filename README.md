@@ -1,53 +1,52 @@
 # Sury Monitoring
 
-Self-hosted monitoring dashboard for servers, Proxmox VE, MikroTik, network devices, and websites.
+**GitHub-centric infrastructure monitoring dashboard** for Proxmox VE, MikroTik, network endpoints, and websites.
 
-## MVP v0.1.1
-- React + TypeScript dashboard and FastAPI backend
-- Prometheus, Node Exporter, and Blackbox Exporter
-- PostgreSQL and Redis service foundations
-- Optional Cloudflare Tunnel profile
-- API endpoints: health, overview, targets, website probes, read-only Prometheus instant query
+## Architecture B
 
-This is an evolving MVP, not a complete Zabbix replacement. Proxmox API metrics, MikroTik SNMPv3, persistent inventory, login/RBAC, alert routing, and incident management are subsequent milestones.
+- React + TypeScript dashboard hosted on GitHub Pages.
+- A lightweight Python LAN agent collects data from private network devices every **60 seconds**.
+- The agent sends snapshots to GitHub using `repository_dispatch`.
+- GitHub Actions builds and deploys the latest snapshot to GitHub Pages.
+- Optional Cloudflare DNS/proxy and Cloudflare Access can protect a custom dashboard hostname.
 
-## Deploy on Proxmox
-Create a dedicated Debian 12 or Ubuntu 24.04 VM (starting point: 2 vCPU, 4 GB RAM, 40 GB disk). Do not install the stack directly on the Proxmox hypervisor.
+**No Docker, FastAPI, PostgreSQL, Redis, or dedicated application server is required.** An always-on machine inside the monitored LAN is still required to run the agent. GitHub-hosted runners cannot directly reach private LAN addresses.
 
-Install Docker Engine and the Compose plugin. Then run:
+## MVP capabilities
 
-```bash
-git clone https://github.com/lamonecampa/sury-monitoring.git
-cd sury-monitoring
-cp .env.example .env
-```
+- Proxmox node status and basic resource metrics via API token.
+- MikroTik system resource via RouterOS REST API over HTTPS.
+- HTTP/HTTPS website availability and response latency.
+- TCP port availability and latency.
+- Dashboard snapshot refresh after GitHub Actions deployment.
 
-Set a long random POSTGRES_PASSWORD in .env. Validate and start:
+## Quick start
 
-```bash
-docker compose config
-docker compose up -d --build
-docker compose ps
-curl http://127.0.0.1:8080/api/health
-```
+1. Enable GitHub Pages for this repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Run the LAN agent on an always-on host that can reach Proxmox and MikroTik. Follow [Agent setup](docs/AGENT-SETUP.md).
+3. Configure private credentials in the agent host's local `.env`, based on [agent/.env.example](agent/.env.example).
+4. Review [GitHub architecture](docs/ARCHITECTURE-GITHUB.md).
+5. Push to `main` to deploy the dashboard. The agent will trigger subsequent deployments with its 60-second snapshots.
 
-The default web port is bound to loopback for safety. Use Cloudflare Tunnel for remote access, or deliberately configure a restricted LAN binding and firewall rule.
+## Important timing limitation
 
-## Cloudflare Tunnel
-Set TUNNEL_TOKEN in .env. In Cloudflare Zero Trust configure the public hostname service as http://frontend:80 and enforce Cloudflare Access with MFA. Start:
+The agent polls every 60 seconds. GitHub Actions queue time and GitHub Pages deployment time are variable, so the dashboard is **best effort** and is not a hard real-time one-minute SLA. This GitHub-based MVP is not intended for high-frequency telemetry or long-term time-series storage.
 
-```bash
-docker compose --profile cloudflare up -d cloudflared
-```
+## Security
 
-Do not publish Prometheus, PostgreSQL, Redis, exporters, or the backend directly to the internet. Cloudflare Access is an outer access layer; application login/RBAC remains future work.
+- Never commit real tokens, passwords, or private keys.
+- Use a fine-grained GitHub token restricted to this repository for the agent's dispatch operation.
+- Use read-only, least-privilege Proxmox and MikroTik accounts.
+- Keep Proxmox and RouterOS management APIs private; do not expose them to the public internet.
+- Treat published status JSON as public data unless the Pages site is protected by a correctly configured access layer.
+- Do not put secrets or sensitive device inventory into the dashboard snapshot.
 
-## Website checks
-Edit monitoring/prometheus/prometheus.yml and replace https://example.com with endpoints you own or are authorized to monitor. Apply with docker compose restart prometheus.
+## Roadmap
 
-## Current limitations
-- Node Exporter observes the dedicated monitoring VM, not the Proxmox hypervisor host.
-- Proxmox API and MikroTik SNMP exporters are not implemented yet.
-- PostgreSQL/Redis are provisioned but inventory persistence is not wired into the API.
-- Application login, RBAC, and production authorization are not implemented.
-- Docker build and live deployment must be validated on the target VM.
+1. Validate the 60-second agent-to-Pages data path.
+2. Add Proxmox VM/LXC inventory and resource metrics.
+3. Add MikroTik interface traffic and SNMPv3 support.
+4. Add alert rules and notifications.
+5. Add history storage and authentication only if the GitHub Pages model remains suitable.
+
+See [Agent setup](docs/AGENT-SETUP.md) and [Architecture](docs/ARCHITECTURE-GITHUB.md).
