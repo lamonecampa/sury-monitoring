@@ -16,6 +16,7 @@
 
 - Proxmox node status and basic resource metrics via API token.
 - MikroTik system resource via RouterOS REST API over HTTPS.
+- Optional SNMPv3 interface discovery, status, byte counters, uptime and model-dependent temperature OIDs.
 - HTTP/HTTPS website availability and response latency.
 - TCP port availability and latency.
 - Dashboard snapshot refresh after GitHub Actions deployment.
@@ -23,10 +24,11 @@
 ## Quick start
 
 1. Enable GitHub Pages for this repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Run the LAN agent on an always-on host that can reach Proxmox and MikroTik. Follow [Agent setup](docs/AGENT-SETUP.md).
-3. Configure private credentials in the agent host's local `.env`, based on [agent/.env.example](agent/.env.example).
-4. Review [GitHub architecture](docs/ARCHITECTURE-GITHUB.md).
-5. Push to `main` to deploy the dashboard. The agent will trigger subsequent deployments with its 60-second snapshots.
+2. Optionally install `agent/requirements-snmp.txt` and configure MikroTik SNMPv3 in the local agent environment.
+3. Run the LAN agent on an always-on host that can reach Proxmox and MikroTik. Follow [Agent setup](docs/AGENT-SETUP.md).
+4. Configure private credentials in the agent host's local `.env`, based on [agent/.env.example](agent/.env.example).
+5. Review [GitHub architecture](docs/ARCHITECTURE-GITHUB.md).
+6. Push to `main` to deploy the dashboard. The agent will trigger subsequent deployments with its 60-second snapshots.
 
 ## Important timing limitation
 
@@ -45,8 +47,8 @@ The agent polls every 60 seconds. GitHub Actions queue time and GitHub Pages dep
 
 1. Validate the 60-second agent-to-Pages data path.
 2. Add Proxmox VM/LXC inventory and resource metrics.
-3. Add MikroTik interface traffic and SNMPv3 support.
+3. Add SNMP counter-delta throughput calculation and traffic history.
 4. Add alert rules and notifications.
 5. Add history storage and authentication only if the GitHub Pages model remains suitable.
 
-See [Agent setup](docs/AGENT-SETUP.md) and [Architecture](docs/ARCHITECTURE-GITHUB.md).
+See [Zabbix community template mapping](templates/zabbix-community/README.md), [Agent setup](docs/AGENT-SETUP.md) and [Architecture](docs/ARCHITECTURE-GITHUB.md).

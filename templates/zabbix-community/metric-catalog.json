@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "name": "Mikrotik RouterOS",
+      "upstream": "https://github.com/zabbix/community-templates/tree/main/Network_Appliances/template_mikrotik_routeros/6.0",
+      "upstream_zabbix_version": "6.0",
+      "metrics": [
+        {
+          "key": "system.cpu.util",
+          "label": "CPU usage",
+          "unit": "%",
+          "protocol": "SNMP",
+          "in_sury_agent": true
+        },
+        {
+          "key": "system.cpu.temperature",
+          "label": "CPU temperature",
+          "unit": "°C",
+          "protocol": "SNMP",
+          "in_sury_agent": false,
+          "reason": "Vendor OID/model support varies"
+        },
+        {
+          "key": "system.temperature",
+          "label": "Device temperature",
+          "unit": "°C",
+          "protocol": "SNMP",
+          "in_sury_agent": false,
+          "reason": "Vendor OID/model support varies"
+        },
+        {
+          "key": "system.uptime",
+          "label": "Uptime",
+          "unit": "seconds",
+          "protocol": "SNMP",
+          "in_sury_agent": true
+        },
+        {
+          "key": "vm.memory.used",
+          "label": "Memory used",
+          "unit": "bytes",
+          "protocol": "SNMP",
+          "in_sury_agent": true
+        },
+        {
+          "key": "vm.memory.total",
+          "label": "Memory total",
+          "unit": "bytes",
+          "protocol": "SNMP",
+          "in_sury_agent": true
+        },
+        {
+          "key": "net.if.in",
+          "label": "Interface receive throughput",
+          "unit": "bit/s",
+          "protocol": "SNMP IF-MIB",
+          "in_sury_agent": false,
+          "reason": "Requires counter-delta sampling; planned"
+        },
+        {
+          "key": "net.if.out",
+          "label": "Interface transmit throughput",
+          "unit": "bit/s",
+          "protocol": "SNMP IF-MIB",
+          "in_sury_agent": false,
+          "reason": "Requires counter-delta sampling; planned"
+        },
+        {
+          "key": "net.if.discovery",
+          "label": "Interface discovery",
+          "unit": "interfaces",
+          "protocol": "SNMP LLD",
+          "in_sury_agent": true
+        }
+      ]
+    },
+    {
+      "name": "Proxmox Services",
+      "upstream": "https://github.com/zabbix/community-templates/tree/main/Virtualization/Proxmox/template_proxmox_5.x_services_monitoring/6.0",
+      "upstream_zabbix_version": "6.0",
+      "caveat": "The upstream template checks Linux process names via Zabbix active agent and describes Proxmox 5.x services. It is not a current Proxmox VE API template.",
+      "metrics": [
+        {
+          "key": "pve.node.status",
+          "label": "Proxmox node status",
+          "unit": "state",
+          "protocol": "Proxmox API",
+          "in_sury_agent": true
+        },
+        {
+          "key": "pve.node.cpu",
+          "label": "Proxmox node CPU",
+          "unit": "%",
+          "protocol": "Proxmox API",
+          "in_sury_agent": true
+        },
+        {
+          "key": "pve.node.memory.used",
+          "label": "Proxmox node memory used",
+          "unit": "bytes",
+          "protocol": "Proxmox API",
+          "in_sury_agent": true
+        },
+        {
+          "key": "pve.service.pvedaemon",
+          "label": "PVE API daemon process",
+          "unit": "process count",
+          "protocol": "Local agent/SSH",
+          "in_sury_agent": false,
+          "reason": "Legacy process check not yet implemented"
+        },
+        {
+          "key": "pve.service.pveproxy",
+          "label": "PVE API proxy process",
+          "unit": "process count",
+          "protocol": "Local agent/SSH",
+          "in_sury_agent": false,
+          "reason": "Legacy process check not yet implemented"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Upstream templates use Zabbix-specific item, discovery and trigger definitions; they cannot run directly inside a static React dashboard.",
+    "Sury uses a 60-second collection cadence. Do not copy upstream 1-30 second intervals blindly."
+  ]
+}
