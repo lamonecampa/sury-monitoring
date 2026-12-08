@@ -4,7 +4,7 @@
 
 - **GitHub repository**: source of truth for code, configuration examples, and change history.
 - **GitHub Pages**: static React dashboard. No application server, Docker, FastAPI, PostgreSQL, or Redis.
-- **LAN agent**: a small Python process on an always-on machine inside the monitored network. It polls private devices every 60 seconds.
+- **LAN agent**: a small Python process on an always-on machine inside the monitored network. It polls private devices every 60 seconds. An optional MikroTik SNMPv3 collector exposes IF-MIB interface discovery, sysUpTime and model-dependent temperature OIDs.
 - **GitHub Actions**: receives a repository_dispatch event from the agent, builds the static dashboard, attaches the latest JSON snapshot, and deploys it to GitHub Pages.
 - **Cloudflare**: optional custom DNS/proxy layer. Do not assume Cloudflare Access protects the origin automatically; verify the `github.io` origin cannot bypass your access policy before placing sensitive data behind it.
 
@@ -30,4 +30,6 @@
 - Websites: HTTP/HTTPS response and latency (only hostname is published).
 - TCP: connection availability and latency (configure `friendly-label=host:port`; only the label is published).
 
-SNMP interface counters, Proxmox VM/container inventory, alert routing, authentication/RBAC, and historical charts are later milestones.
+SNMP counter-delta throughput graphs, Proxmox VM/container inventory, Proxmox service-level checks, alert routing, authentication/RBAC, and historical charts are later milestones.
+
+See [Zabbix community template mapping](../templates/zabbix-community/README.md).
