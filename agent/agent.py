@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Sury Monitoring LAN agent. Runs on an always-on host inside the monitored network."""
+"""Sury Monitoring LAN agent. Runs on an always-on machine inside the monitored network."""
 import base64
 import json
 import os
 import socket
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -26,24 +25,29 @@ def request_json(url, headers=None, data=None, method=None, timeout=TIMEOUT):
 
 def probe_website(url):
     started = time.monotonic()
+    display_target = urllib.parse.urlsplit(url).hostname or "website"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "SuryMonitoring/0.2"})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
-            return {"target": url, "up": response.status < 500, "status_code": response.status,
+            return {"target": display_target, "up": response.status < 500, "status_code": response.status,
                     "latency_ms": round((time.monotonic() - started) * 1000, 1), "error": None}
     except Exception as exc:
-        return {"target": url, "up": False, "status_code": None,
-                "latency_ms": round((time.monotonic() - started) * 1000, 1), "error": str(exc)[:180]}
+        return {"target": display_target, "up": False, "status_code": None,
+                "latency_ms": round((time.monotonic() - started) * 1000, 1), "error": type(exc).__name__}
 
 
-def probe_tcp(target):
-    host, _, port = target.rpartition(":")
+def probe_tcp(spec):
+    # Format: friendly-label=host:port. The raw private address is never published.
+    label, separator, endpoint = spec.partition("=")
+    if not separator:
+        label, endpoint = "TCP service", spec
+    host, _, port = endpoint.rpartition(":")
     started = time.monotonic()
     try:
         with socket.create_connection((host, int(port)), timeout=TIMEOUT):
-            return {"target": target, "up": True, "latency_ms": round((time.monotonic() - started) * 1000, 1), "error": None}
+            return {"target": label, "up": True, "latency_ms": round((time.monotonic() - started) * 1000, 1), "error": None}
     except Exception as exc:
-        return {"target": target, "up": False, "latency_ms": round((time.monotonic() - started) * 1000, 1), "error": str(exc)[:180]}
+        return {"target": label, "up": False, "latency_ms": round((time.monotonic() - started) * 1000, 1), "error": type(exc).__name__}
 
 
 def proxmox_snapshot():
@@ -60,16 +64,16 @@ def proxmox_snapshot():
             name = node.get("node", "")
             try:
                 status = request_json(base + "/api2/json/nodes/" + urllib.parse.quote(name) + "/status", headers=headers).get("data", {})
+                memory = status.get("memory") or {}
                 node_status.append({"name": name, "status": status.get("status", "unknown"),
                                     "cpu": round(float(status.get("cpu", 0)) * 100, 1),
-                                    "memory_used": status.get("memory", {}).get("used"),
-                                    "memory_total": status.get("memory", {}).get("total"),
+                                    "memory_used": memory.get("used"), "memory_total": memory.get("total"),
                                     "uptime_seconds": status.get("uptime")})
             except Exception as exc:
-                node_status.append({"name": name, "status": "error", "error": str(exc)[:180]})
+                node_status.append({"name": name, "status": "error", "error": type(exc).__name__})
         return {"configured": True, "up": True, "nodes": node_status, "error": None}
     except Exception as exc:
-        return {"configured": True, "up": False, "nodes": [], "error": str(exc)[:180]}
+        return {"configured": True, "up": False, "nodes": [], "error": type(exc).__name__}
 
 
 def mikrotik_snapshot():
@@ -87,7 +91,7 @@ def mikrotik_snapshot():
             "cpu_load": resource.get("cpu-load"), "free_memory": resource.get("free-memory"),
             "total_memory": resource.get("total-memory"), "uptime": resource.get("uptime")}, "error": None}
     except Exception as exc:
-        return {"configured": True, "up": False, "resource": None, "error": str(exc)[:180]}
+        return {"configured": True, "up": False, "resource": None, "error": type(exc).__name__}
 
 
 def collect():
@@ -128,7 +132,7 @@ def main():
             publish(snapshot)
             print(snapshot["updated_at"], snapshot["summary"], flush=True)
         except Exception as exc:
-            print("Collection/publish error:", str(exc), flush=True)
+            print("Collection/publish error:", type(exc).__name__, flush=True)
         time.sleep(max(1, INTERVAL - (time.monotonic() - started)))
 
 
