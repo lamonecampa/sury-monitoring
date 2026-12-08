@@ -1,0 +1,66 @@
+services:
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8080:80'
+    depends_on: [backend]
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      DATABASE_URL: postgresql://sury:${POSTGRES_PASSWORD:-change-me}@postgres:5432/sury
+      REDIS_URL: redis://redis:6379/0
+    depends_on: [prometheus, postgres, redis]
+    expose: ['8000']
+  prometheus:
+    image: prom/prometheus:v3.3.0
+    restart: unless-stopped
+    command: ['--config.file=/etc/prometheus/prometheus.yml', '--storage.tsdb.path=/prometheus', '--storage.tsdb.retention.time=30d', '--web.enable-lifecycle']
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    expose: ['9090']
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    restart: unless-stopped
+    pid: host
+    command: ['--path.rootfs=/host']
+    volumes:
+      - /:/host:ro,rslave
+    expose: ['9100']
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.26.0
+    restart: unless-stopped
+    command: ['--config.file=/etc/blackbox/blackbox.yml']
+    volumes:
+      - ./monitoring/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    expose: ['9115']
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sury
+      POSTGRES_USER: sury
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes: ['postgres_data:/var/lib/postgresql/data']
+    expose: ['5432']
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes: ['redis_data:/data']
+    expose: ['6379']
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: ['cloudflare']
+    command: ['tunnel', '--no-autoupdate', 'run']
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on: [frontend]
+volumes:
+  prometheus_data:
+  postgres_data:
+  redis_data:
